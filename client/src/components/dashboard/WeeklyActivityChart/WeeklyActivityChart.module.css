@@ -1,0 +1,169 @@
+.chart {
+  --plot-height: 180px;
+  --axis-width: 28px;
+}
+
+.summary {
+  margin-bottom: var(--space-4);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+.summary strong {
+  color: var(--color-text);
+  font-weight: var(--font-weight-semibold);
+}
+
+.frame {
+  display: grid;
+  grid-template-columns: var(--axis-width) minmax(0, 1fr);
+  grid-template-rows: var(--plot-height) auto;
+  column-gap: var(--space-2);
+}
+
+.yAxis {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-end;
+  margin: -0.5em 0;
+  font-size: var(--font-size-xs);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-subtle);
+}
+
+.plot {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  border-bottom: 1px solid var(--color-border-strong);
+  border-radius: 2px;
+  outline: none;
+}
+
+.plot:focus-visible {
+  box-shadow: var(--focus-ring);
+}
+
+.gridline {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: var(--color-border);
+  pointer-events: none;
+}
+
+.slot {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex: 1;
+  align-items: flex-end;
+  justify-content: center;
+  height: 100%;
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  transition: background-color var(--transition-fast);
+}
+
+.slotActive {
+  background: var(--color-surface-hover);
+}
+
+.bar {
+  position: relative;
+  width: min(24px, 64%);
+  min-height: 3px;
+  border-radius: 4px 4px 0 0;
+  background: var(--color-primary);
+  transition: height 600ms var(--ease-out), background-color var(--transition-fast);
+}
+
+.slotActive .bar {
+  background: var(--color-primary-hover);
+}
+
+.value {
+  position: absolute;
+  bottom: calc(100% + 4px);
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text);
+}
+
+.tooltip {
+  position: absolute;
+  top: var(--space-2);
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--color-inverse);
+  box-shadow: var(--shadow-lg);
+  color: var(--color-on-inverse-muted);
+  font-size: var(--font-size-xs);
+  white-space: nowrap;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.tooltipStart {
+  transform: translateX(-16%);
+}
+
+.tooltipEnd {
+  transform: translateX(-84%);
+}
+
+.tooltipTitle {
+  color: var(--color-on-inverse);
+  font-weight: var(--font-weight-semibold);
+}
+
+.xAxis {
+  grid-column: 2;
+  display: flex;
+  gap: 2px;
+  padding-top: var(--space-2);
+  font-size: var(--font-size-xs);
+  color: var(--color-text-subtle);
+}
+
+.xAxis > span {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.xAxis > span:last-child {
+  color: var(--color-text-muted);
+  font-weight: var(--font-weight-semibold);
+}
+
+@media (max-width: 640px) {
+  .chart {
+    --plot-height: 150px;
+  }
+
+  .xAxis > span:not(.keepLabel) {
+    visibility: hidden;
+  }
+
+  .xAxis > span:last-child {
+    white-space: normal;
+    line-height: 1.2;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bar {
+    transition: none;
+  }
+}

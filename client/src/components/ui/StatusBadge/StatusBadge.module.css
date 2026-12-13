@@ -1,0 +1,44 @@
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 3px 10px;
+  border-radius: var(--radius-full);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 18%, transparent);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  white-space: nowrap;
+}
+
+.badge::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-full);
+  background: currentColor;
+}
+
+.wishlist {
+  color: var(--status-wishlist-fg);
+  background: var(--status-wishlist-bg);
+}
+
+.applied {
+  color: var(--status-applied-fg);
+  background: var(--status-applied-bg);
+}
+
+.interview {
+  color: var(--status-interview-fg);
+  background: var(--status-interview-bg);
+}
+
+.offer {
+  color: var(--status-offer-fg);
+  background: var(--status-offer-bg);
+}
+
+.rejected {
+  color: var(--status-rejected-fg);
+  background: var(--status-rejected-bg);
+}

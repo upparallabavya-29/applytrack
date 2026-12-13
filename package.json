@@ -1,0 +1,18 @@
+{
+  "name": "applytrack",
+  "version": "1.0.0",
+  "private": true,
+  "description": "ApplyTrack: a MERN job application tracker. Convenience scripts that run the server/ and client/ packages.",
+  "license": "MIT",
+  "scripts": {
+    "install:all": "npm install --prefix server && npm install --prefix client",
+    "dev": "node scripts/dev.mjs",
+    "dev:server": "npm run dev --prefix server",
+    "dev:client": "npm run dev --prefix client",
+    "seed": "npm run seed --prefix server",
+    "test": "npm test --prefix server && npm test --prefix client",
+    "lint": "npm run lint --prefix client",
+    "build": "npm run build --prefix client",
+    "start": "npm start --prefix server"
+  }
+}

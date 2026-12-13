@@ -1,0 +1,52 @@
+.avatar {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  border: 1px solid color-mix(in srgb, var(--avatar-fg) 16%, transparent);
+  border-radius: var(--radius-md);
+  font-weight: var(--font-weight-semibold);
+  color: var(--avatar-fg);
+  background: var(--avatar-bg);
+}
+
+.md {
+  width: 40px;
+  height: 40px;
+  font-size: var(--font-size-sm);
+}
+
+.sm {
+  width: 34px;
+  height: 34px;
+  font-size: var(--font-size-xs);
+}
+
+.stone {
+  --avatar-fg: #44403c;
+  --avatar-bg: #f5f5f4;
+}
+
+.blue {
+  --avatar-fg: #1e40af;
+  --avatar-bg: #f0f4fb;
+}
+
+.teal {
+  --avatar-fg: #0f766e;
+  --avatar-bg: #effaf8;
+}
+
+.amber {
+  --avatar-fg: #92400e;
+  --avatar-bg: #fdf6e9;
+}
+
+.rose {
+  --avatar-fg: #9f1239;
+  --avatar-bg: #fdf1f3;
+}
+
+.slate {
+  --avatar-fg: #334155;
+  --avatar-bg: #f1f5f9;
+}

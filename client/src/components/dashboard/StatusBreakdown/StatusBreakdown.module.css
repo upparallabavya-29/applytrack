@@ -1,0 +1,62 @@
+.list {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.labels {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: var(--space-1);
+  font-size: var(--font-size-sm);
+}
+
+.label {
+  font-weight: var(--font-weight-medium);
+}
+
+.count {
+  font-weight: var(--font-weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.share {
+  font-weight: var(--font-weight-regular);
+  color: var(--color-text-muted);
+}
+
+.track {
+  height: 8px;
+  border-radius: var(--radius-full);
+  background: var(--color-surface-hover);
+  overflow: hidden;
+}
+
+.bar {
+  height: 100%;
+  min-width: 0;
+  border-radius: var(--radius-full);
+  transition: width 600ms var(--ease-out);
+}
+
+.wishlist {
+  background: var(--status-wishlist-bar);
+}
+
+.applied {
+  background: var(--status-applied-bar);
+}
+
+.interview {
+  background: var(--status-interview-bar);
+}
+
+.offer {
+  background: var(--status-offer-bar);
+}
+
+.rejected {
+  background: var(--status-rejected-bar);
+}

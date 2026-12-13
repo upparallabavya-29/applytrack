@@ -1,0 +1,237 @@
+.page {
+  display: grid;
+  grid-template-columns: minmax(380px, 5fr) 6fr;
+  min-height: 100vh;
+}
+
+.pitch {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-8);
+  padding: var(--space-10) var(--space-12);
+  border-right: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.eyebrow {
+  margin-bottom: var(--space-3);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--tracking-wide);
+  text-transform: uppercase;
+  color: var(--color-primary);
+}
+
+.pitchTitle {
+  max-width: 420px;
+  font-size: 2.25rem;
+  font-weight: var(--font-weight-bold);
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+}
+
+.highlights {
+  display: grid;
+  gap: var(--space-3);
+  margin: var(--space-6) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.highlights li {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  color: var(--color-text-muted);
+}
+
+.highlights li::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  flex-shrink: 0;
+  border-radius: 2px;
+  background: var(--color-primary);
+  transform: translateY(-2px);
+}
+
+.preview {
+  max-width: 420px;
+  margin-top: var(--space-10);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-muted);
+}
+
+.previewHeader {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: var(--space-2);
+  padding: 0 var(--space-1) var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-muted);
+}
+
+.previewRate {
+  color: var(--color-success);
+}
+
+.previewRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-1);
+}
+
+.previewAvatar {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: #3f3f46;
+  font-size: 0.6875rem;
+  font-weight: var(--font-weight-semibold);
+}
+
+.previewText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  line-height: var(--line-height-tight);
+}
+
+.previewCompany {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
+.previewRole {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+.previewStatus {
+  padding: 2px 10px;
+  border-radius: var(--radius-full);
+  font-size: 0.6875rem;
+  font-weight: var(--font-weight-semibold);
+}
+
+.interview {
+  background: var(--status-interview-bg);
+  color: var(--status-interview-fg);
+}
+
+.applied {
+  background: var(--status-applied-bg);
+  color: var(--status-applied-fg);
+}
+
+.offer {
+  background: var(--status-offer-bg);
+  color: var(--status-offer-fg);
+}
+
+.pitchFooter {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-subtle);
+}
+
+.formSide {
+  display: grid;
+  place-items: center;
+  padding: var(--space-8) var(--space-6);
+  background: var(--color-bg);
+}
+
+.card {
+  width: 100%;
+  max-width: 420px;
+  padding: var(--space-10);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-md);
+}
+
+.mobileLogo {
+  display: none;
+  margin-bottom: var(--space-6);
+}
+
+.title {
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-semibold);
+}
+
+.subtitle {
+  margin: var(--space-2) 0 var(--space-8);
+  color: var(--color-text-muted);
+}
+
+.footer {
+  margin-top: var(--space-6);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--color-border);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+.footer a {
+  font-weight: var(--font-weight-semibold);
+}
+
+@media (max-width: 1100px) {
+  .pitch {
+    padding: var(--space-10) var(--space-8);
+  }
+
+  .pitchTitle {
+    font-size: 2rem;
+  }
+}
+
+@media (max-width: 900px) {
+  .page {
+    grid-template-columns: 1fr;
+  }
+
+  .pitch {
+    display: none;
+  }
+
+  .mobileLogo {
+    display: block;
+  }
+
+  .formSide {
+    align-items: start;
+    padding-top: var(--space-12);
+  }
+}
+
+@media (max-width: 640px) {
+  .formSide {
+    padding: var(--space-6) var(--space-4);
+  }
+
+  .card {
+    padding: var(--space-6) var(--space-5);
+    border-radius: var(--radius-lg);
+  }
+
+  .title {
+    font-size: var(--font-size-xl);
+  }
+}

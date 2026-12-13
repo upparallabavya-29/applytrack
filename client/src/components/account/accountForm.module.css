@@ -1,0 +1,68 @@
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: var(--space-2);
+}
+
+.readOnly {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.readOnlyLabel {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
+.readOnlyValue {
+  display: flex;
+  align-items: center;
+  min-height: var(--control-height);
+  padding: 0 var(--space-3);
+  border: 1px dashed var(--color-border-strong);
+  border-radius: 10px;
+  background: var(--color-surface-muted);
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}
+
+.readOnlyHint {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+.danger {
+  border-color: rgb(220 38 38 / 0.28);
+}
+
+.dangerBody {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-6);
+}
+
+.dangerText {
+  max-width: 60ch;
+  color: var(--color-text-muted);
+}
+
+@media (max-width: 640px) {
+  .actions > *,
+  .dangerBody > button {
+    width: 100%;
+  }
+
+  .dangerBody {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-4);
+  }
+}

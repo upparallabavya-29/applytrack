@@ -1,0 +1,51 @@
+# Dependencies
+node_modules/
+
+# Builds and coverage
+dist/
+coverage/
+
+# Environment and credential files: never commit secrets. Only *.example templates are tracked.
+.env
+*.env
+.env.*
+*.env.*
+!.env.example
+!*.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.cer
+*.der
+*credentials*.json
+*serviceAccount*.json
+*service-account*.json
+*.secret
+*.secrets
+.secrets/
+
+# Tests, documentation, screenshots, and QA / Code0 evidence
+server/tests/
+client/tests/
+tests/
+test/
+__tests__/
+*.test.js
+*.test.jsx
+*.spec.js
+*.spec.jsx
+docs/
+qa-evidence/
+code0-evidence/
+
+# Logs and OS / editor noise
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+.idea/
+.claude/
+.vscode/*
+!.vscode/extensions.json
