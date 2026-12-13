@@ -32,13 +32,13 @@ Where each part of the brief is covered:
 | Identify a practical problem | [§1 The problem](#1-the-problem) |
 | Define the core features and user workflows | [§2 Features](#2-features) |
 | Functional frontend with React | [§2](#2-features), [§4 Architecture](#4-architecture) (`client/`), [§8 Screenshots](#8-screenshots) |
-| Backend APIs with Node.js and Express | [§4](#4-architecture) (`server/`) and the endpoint reference in [docs/API.md](docs/API.md) (14 endpoints) |
+| Backend APIs with Node.js and Express | [§4](#4-architecture) (`server/`) and the [API endpoints](#api-endpoints) table (14 endpoints) |
 | MongoDB for data storage | [§4 Data model](#data-model): Mongoose schemas, validation, indexes and an aggregation for the dashboard |
-| Validation and error handling | [§2 Quality details](#quality-details) and the status codes in [docs/API.md](docs/API.md) |
+| Validation and error handling | [§2 Quality details](#quality-details) and the [status codes](#api-endpoints) |
 | Functional and easy to use | [§2](#2-features), [§8](#8-screenshots); loading, empty, error and retry states on every page |
 | Structured, clean, maintainable code | [§4 Architecture](#4-architecture): layered API, one folder per component, shared design tokens; ESLint clean |
 | Proper API handling and database integration | [§4 Request flow](#request-flow-example-patch-apiapplicationsid); every query is scoped to the signed-in user |
-| Testing and debugging | [§7 Testing](#7-testing) and [docs/TESTING.md](docs/TESTING.md): 131 automated tests, browser checklist, bugs found and fixed |
+| Testing and debugging | [§7 Testing](#7-testing): 131 automated tests run locally, every workflow checked in the browser, outage tests |
 | Known limitations | [§10](#10-known-limitations-and-next-steps) |
 | Use of the Code0 AI tool (3–5 tasks) | [§9](#9-ai-development-experience-code0) |
 | README: setup and how to run | [§5 Setup](#5-setup-and-installation), [§6 Running](#6-running-the-app) (including troubleshooting) |
@@ -142,7 +142,7 @@ applytrack/
 │   │   ├── routes/              # URL → middleware → controller wiring
 │   │   └── utils/               # ApiError, password hashing, JWT, regex escaping
 │   ├── scripts/seed.js          # Demo data
-│   └── tests/                   # node:test unit + API integration tests
+│   └── .env.example             # Settings template (copy it to .env)
 ├── client/
 │   ├── src/
 │   │   ├── api/                 # httpClient (the only fetch call) + endpoint functions
@@ -159,9 +159,9 @@ applytrack/
 │   │   ├── router/              # navigate(), usePathname(), matchRoute() (/:id params), <Link>, <Redirect>
 │   │   ├── constants/ utils/    # Shared options, validation, formatting, chart ticks, board moves
 │   │   └── styles/              # tokens.css, base.css, utilities.css
-│   └── tests/                   # node:test unit tests: validation, formatting, HTTP client, routing, chart, board
+│   └── vite.config.js           # Dev server, /api proxy and build settings
 ├── scripts/dev.mjs              # `npm run dev`: starts the API and the React dev server together
-└── docs/                        # API reference, testing report, handoff guide, screenshots
+└── docs/screenshots/            # The screenshots in this README
 ```
 
 Each component lives in its own folder with a matching `*.module.css` file, for example `components/ui/Button/Button.jsx` and `Button.module.css`. Components only use design tokens (`var(--space-4)`, `var(--color-primary)`), so the whole look can be changed in `styles/tokens.css`.
@@ -173,7 +173,27 @@ Each component lives in its own folder with a matching `*.module.css` file, for 
 | `applications` | user (owner), company, role, status, jobType, location, salaryMin, salaryMax, appliedDate, followUpDate, jobUrl, notes, statusHistory (`[{ status, changedAt }]`, written only by the server, latest 50), timestamps | `user`; one per list sort (`user+createdAt+_id`, `user+updatedAt+_id`, `user+appliedDate+_id`, and `user+company+_id` with a case-insensitive collation), so a page reads only its own rows; `user+status`; `user+followUpDate` |
 | `revokedtokens` | jti (the id of a logged-out token), expiresAt | `jti` unique; TTL on `expiresAt`, so each entry is deleted when its token would have expired |
 
-The full endpoint reference is in **[docs/API.md](docs/API.md)**.
+### API endpoints
+Everything is under `/api` and uses JSON. A success returns `{ "data": … }` (lists also return `"meta"`); an error returns `{ "error": { "message", "details" } }`, where `details` lists field errors. Protected endpoints need `Authorization: Bearer <token>`.
+
+| Endpoint | Protected | What it does |
+| --- | --- | --- |
+| `GET /api/health` | No | API and database status |
+| `POST /api/auth/register` | No | Create an account → `201` with the user and a token |
+| `POST /api/auth/login` | No | Log in → the user and a token |
+| `POST /api/auth/logout` | Yes | End this session on the server → `204` |
+| `GET /api/auth/me` | Yes | The signed-in user |
+| `PATCH /api/auth/me` | Yes | Change the name |
+| `PATCH /api/auth/me/password` | Yes | Change the password; returns a new token and signs out other sessions |
+| `DELETE /api/auth/me` | Yes | Delete the account and all its applications (password required) → `204` |
+| `GET /api/applications` | Yes | List, with `page`, `limit` (up to 50), `status`, `search` and `sort` |
+| `POST /api/applications` | Yes | Create an application → `201` |
+| `GET /api/applications/stats` | Yes | Dashboard numbers: counts by status, response rate, follow-ups, 12-week activity |
+| `GET /api/applications/:id` | Yes | One application with its status history |
+| `PATCH /api/applications/:id` | Yes | Update any of the fields |
+| `DELETE /api/applications/:id` | Yes | Delete an application → `204` |
+
+Status codes: `200`, `201` and `204` for success; `400` invalid input, a malformed id or JSON; `401` a missing, expired or logged-out token, or a wrong login; `404` an unknown route, or an application that doesn't exist or belongs to someone else; `409` an email that is already registered, or two edits at the same moment; `413` a body over 100 KB; `415` a body that isn't UTF-8; `429` too many login, sign-up or password attempts; `500` an unexpected error (details are only logged); `503` the database is unavailable.
 
 ## 5. Setup and installation
 
@@ -218,7 +238,7 @@ Then edit `server/.env`:
 4. **Connect** → **Drivers** → copy the `mongodb+srv://…` string into `MONGODB_URI` in `server/.env`, and replace `<db_password>` (including the `<` and `>`) with the password. The string needs no database name: the app uses `MONGODB_DB_NAME`.
 5. Run `npm run dev`: http://localhost:5000/api/health should say `"database":"connected"`. On first start the API creates its collections and indexes.
 
-If the placeholder is still there, the `< >` were kept, or a character isn't encoded, the API stops at start-up and names the mistake, without printing the password. `npm test` uses the same MongoDB server, but always on the separate `_test` database.
+If the placeholder is still there, the `< >` were kept, or a character isn't encoded, the API stops at start-up and names the mistake, without printing the password. The tests use the same MongoDB server, but always on the separate `_test` database (`MONGODB_TEST_DB_NAME`).
 
 ## 6. Running the app
 
@@ -249,7 +269,6 @@ npm start              # Express serves the API and the built React app on http:
 | `npm run dev` | API and React dev server together (development) |
 | `npm run dev:server` / `npm run dev:client` | The API or the React dev server on its own |
 | `npm run seed` | Creates or resets the demo user from `SEED_USER_*` with 8 sample applications |
-| `npm test` | Server tests (unit + API integration) and client tests |
 | `npm run lint` | ESLint on the client |
 | `npm run build` | Production build of the client |
 | `npm start` | Express serves the API and the built client on one port |
@@ -267,20 +286,15 @@ npm start              # Express serves the API and the built React app on http:
 
 ## 7. Testing
 
-```bash
-npm test
-```
+The automated tests use Node's built-in `node:test` and were run locally during development. The test files are not part of this repository.
 
-**Latest run: 131 / 131 passing** (94 server + 37 client, with the API tests on MongoDB Atlas), ESLint clean, production build OK. An independent QA audit and a real-environment end-to-end retest (API run with 1,000 records, outages, axe-core, Lighthouse, Chrome and Edge at three widths) are summarised in `docs/TESTING.md`.
+**Latest local run: 131 / 131 passing** (94 server + 37 client, with the API tests on MongoDB Atlas), ESLint clean, production build OK.
 
-- **Server:** 94 tests in 4 files. One of them checks how the built client is served, so it runs only after `npm run build`; before a build it is skipped and the server shows 93.
-  - `tests/units.test.js` covers the configuration checks (missing variables, a short secret, the Atlas password placeholder and encoding), the validators, password hashing, regex escaping, the rate limiter, error mapping, the API's answers while the database is down, and (after a client build) how built files are served. It needs no database.
-  - `tests/auth.test.js`, `tests/account.test.js` and `tests/applications.test.js` start the real Express app on a random port and call it over HTTP. They use a separate database ending in `_test` and clean it before and after.
+- **Server (94 tests):** unit tests for the configuration checks (missing variables, a short secret, the Atlas password placeholder and encoding), the validators, password hashing, regex escaping, the rate limiter, error mapping and the API's answers while the database is down. API integration tests start the real Express app on a random port and call it over HTTP, against a separate database ending in `_test`.
   - Covered: register, login, logout (the token stops working, other devices stay signed in) and `/me`; expired, forged, garbage and wrong-algorithm tokens; profile update, password change (old tokens stop working) and account deletion; status history (recorded, capped, read-only); duplicate emails; every validation rule; the owner-only rule across two users; search (including regex characters), filters, sorting (applications without an applied date last) and pages; partial updates (including the salary-range check against stored data); delete; dashboard statistics, including the user's own date for overdue and the 12-week activity; malformed JSON; unknown routes; security headers.
-- **Client:** 37 tests for form validation (matching the server rules), the HTTP client (timeouts, an unreachable server, error messages, a late 401 from an old session), date, number, salary and form-conversion helpers, route matching, chart axis ticks and board moves.
-- **Manual end-to-end:** every workflow was also run in a browser at phone, tablet and desktop widths.
-
-Results, the checklist and the bugs found and fixed during testing are in **[docs/TESTING.md](docs/TESTING.md)**.
+- **Client (37 tests):** form validation (matching the server rules), the HTTP client (timeouts, an unreachable server, error messages, a late 401 from an old session), date, number, salary and form-conversion helpers, route matching, chart axis ticks and board moves.
+- **In the browser:** every workflow (sign-up, add, edit, delete, search, filter, sort, board moves, dashboard numbers, settings, logout, account deletion) was run in Chrome and Edge at phone, tablet and desktop widths and checked against the database. Database and API outages were tested too: the app shows a clear message and recovers with **Try again**.
+- **Accessibility:** axe-core reports no WCAG 2.2 A/AA violations on any page or dialog.
 
 ## 8. Screenshots
 
@@ -301,21 +315,7 @@ Tablet layout: [docs/screenshots/applications-tablet.png](docs/screenshots/appli
 
 ## 9. AI development experience (Code0)
 
-> **To be completed by the author (Upparalla Bavya).** This section must describe your own real use of the
-> [Code0 VS Code extension](https://marketplace.visualstudio.com/items?itemName=frigga.code0) on this codebase.
-> Fill it in after you have actually done each task; don't keep any of these rows if you didn't do them.
-
-How I used Code0 overall: *(2–3 sentences: what you asked it for, how you checked its answers)*
-
-| # | Task | How Code0 helped | What I verified myself | Outcome |
-| --- | --- | --- | --- | --- |
-| 1 | *e.g. Understand the request flow for `PATCH /api/applications/:id`* | | *e.g. stepped through the middleware order; ran the update tests* | |
-| 2 | *e.g. Review `services/application.service.js` stats aggregation* | | | |
-| 3 | *e.g. Generate extra edge-case tests for the validators* | | *e.g. ran `npm test`, removed duplicate cases* | |
-| 4 | *e.g. Debug / refactor a component (e.g. `useAsyncData`, `ApplicationForm`)* | | | |
-| 5 | *(optional)* | | | |
-
-Ideas for genuine Code0 tasks are in [docs/HANDOFF.md](docs/HANDOFF.md#code0-tasks-you-can-do-yourself).
+*In progress: this section will list the 3–5 tasks done with the [Code0 VS Code extension](https://marketplace.visualstudio.com/items?itemName=frigga.code0) on this codebase, what Code0 did, and what I checked myself.*
 
 ## 10. Known limitations and next steps
 
@@ -328,7 +328,7 @@ Ideas for genuine Code0 tasks are in [docs/HANDOFF.md](docs/HANDOFF.md#code0-tas
 - **Sorting:** every list sort has a matching index, so a page reads only its own rows (2–11 ms with 1,051 records). The one exception is "Applied date (earliest)", which puts applications without a date last and so sorts in memory (about 25 ms for 1,000 records).
 - **Search** uses a case-insensitive regex, which is fine for one person's data. For large data sets a MongoDB text or Atlas Search index would scale better.
 - **Outages:** if MongoDB goes down, the API keeps running, answers at once with a clear 503, and reconnects by itself once the database is back (6–25 seconds in testing). A request that gets no answer gives up after 20 seconds. Pages keep the data they already show and offer **Try again**; they don't retry by themselves.
-- **Client tests** cover the logic helpers and the HTTP client. There are no automated React component or browser tests; the UI was checked by hand (see `docs/TESTING.md`). Adding Vitest + Testing Library and Playwright would be the next step.
+- **Client tests** cover the logic helpers and the HTTP client. There are no automated React component tests; the UI was checked in the browser with scripted walk-throughs and by hand. Adding Vitest + Testing Library and Playwright would be the next step.
 - **Possible features:** filters kept in the URL (shareable, survive a refresh; the board's "+N more in the list" link could then open the list filtered to that column), CSV export, interview rounds, contacts per application, file attachments (CV per application), and a dark theme (the design tokens make it straightforward).
 
 ## License

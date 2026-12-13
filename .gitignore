@@ -26,7 +26,7 @@ coverage/
 *.secrets
 .secrets/
 
-# Tests, documentation, screenshots, and QA / Code0 evidence
+# Tests, internal documents and QA / Code0 evidence stay local (only the README screenshots are published)
 server/tests/
 client/tests/
 tests/
@@ -36,7 +36,8 @@ __tests__/
 *.test.jsx
 *.spec.js
 *.spec.jsx
-docs/
+docs/*
+!docs/screenshots/
 qa-evidence/
 code0-evidence/
 
