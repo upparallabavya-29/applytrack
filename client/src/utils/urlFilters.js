@@ -18,12 +18,9 @@ const validSorts = new Set(SORT_OPTIONS.map(({ value }) => value));
 export function parseFilters(searchParams) {
   const params = new URLSearchParams(searchParams || '');
 
-  // search: max 100 chars, default ''
-  let search = params.get('search') || '';
-  if (search.length > MAX_SEARCH_LENGTH) {
-    search = search.slice(0, MAX_SEARCH_LENGTH);
-  }
-  search = search.trim();
+  // search: at most 100 chars (API limit); anything longer falls back to ''
+  const rawSearch = params.get('search') || '';
+  const search = rawSearch.length > MAX_SEARCH_LENGTH ? '' : rawSearch.trim();
 
   // status: must be in APPLICATION_STATUSES or 'all', default 'all'
   let status = params.get('status') || 'all';

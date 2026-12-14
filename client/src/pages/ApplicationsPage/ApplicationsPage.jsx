@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useRef, useState, useEffect } from 'react';
 import { deleteApplication, listApplications, updateApplication } from '../../api/applicationsApi.js';
 import { ApplicationFilters } from '../../components/applications/ApplicationFilters/ApplicationFilters.jsx';
 import { ApplicationFormModal } from '../../components/applications/ApplicationFormModal/ApplicationFormModal.jsx';
@@ -18,6 +18,8 @@ import { useDebouncedValue } from '../../hooks/useDebouncedValue.js';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle.js';
 import { useToast } from '../../hooks/useToast.js';
 import { formatCount } from '../../utils/format.js';
+import { parseFilters, serializeFilters } from '../../utils/urlFilters.js';
+import { navigate } from '../../router/navigation.js';
 import styles from './ApplicationsPage.module.css';
 
 const DEFAULT_FILTERS = { search: '', status: 'all', sort: '-createdAt' };
@@ -38,9 +40,50 @@ export function ApplicationsPage() {
   useDocumentTitle('Applications');
   const { showToast } = useToast();
 
-  const [filters, setFilters] = useState(DEFAULT_FILTERS);
-  const [page, setPage] = useState(1);
+  // Initialise filters/page from the URL query string
+  const initialFilters = parseFilters(window.location.search);
+  const [filters, setFilters] = useState(initialFilters);
+  const [page, setPage] = useState(initialFilters.page);
   const debouncedSearch = useDebouncedValue(filters.search.trim());
+
+  // Clean up an invalid URL on first load (e.g. ?status=banana&page=-3):
+  // navigate to the serialized defaults using replaceState.
+  useEffect(() => {
+    const currentPath = window.location.pathname + window.location.search;
+    const desiredPath = serializeFilters({ ...filters, search: debouncedSearch, page });
+    if (currentPath !== desiredPath) {
+      navigate(desiredPath, { replace: true });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Listen for URL changes (popstate / applytrack:navigate) and update state only
+  // if the parsed values differ from current state – this prevents a trimmed search
+  // written to the URL from overwriting what the user is currently typing.
+  useEffect(() => {
+    function handleNav(_event) {
+      const parsed = parseFilters(window.location.search);
+      // Compare the parsed search with the current trimmed search, so an in-flight
+      // typed search (which may contain untrimmed text) is not clobbered.
+      const changed =
+        parsed.search !== filters.search.trim() ||
+        parsed.status !== filters.status ||
+        parsed.sort !== filters.sort ||
+        parsed.page !== page;
+      if (changed) {
+        setFilters({ search: parsed.search, status: parsed.status, sort: parsed.sort });
+        setPage(parsed.page);
+      }
+    }
+
+    // handle both browser Back/Forward and the app's custom navigation event
+    window.addEventListener('popstate', handleNav);
+    window.addEventListener('applytrack:navigate', handleNav);
+    return () => {
+      window.removeEventListener('popstate', handleNav);
+      window.removeEventListener('applytrack:navigate', handleNav);
+    };
+  }, [filters, page]);
 
   const loadApplications = useCallback(
     (signal) =>
@@ -54,8 +97,11 @@ export function ApplicationsPage() {
   const applications = data?.data ?? [];
   const meta = data?.meta;
 
+  // Page clamp correction: if the server reports fewer pages than we're on,
+  // reset page (and correct the URL) using replace so Back doesn't return to the bad URL.
   if (meta && !isLoading && meta.totalPages > 0 && meta.page > meta.totalPages && page === meta.page) {
     setPage(meta.totalPages);
+    navigate(serializeFilters({ ...filters, search: debouncedSearch, page: meta.totalPages }), { replace: true });
   }
 
   const [formModal, setFormModal] = useState(CLOSED_MODAL);
@@ -63,14 +109,11 @@ export function ApplicationsPage() {
   const [isDeleting, setIsDeleting] = useState(false);
   const [updatingIds, setUpdatingIds] = useState([]);
 
-  const updateFilter = (name) => (value) => {
-    setFilters((current) => ({ ...current, [name]: value }));
-    setPage(1);
-  };
   const searchRef = useRef(null);
   const clearFilters = (event) => {
     setFilters(DEFAULT_FILTERS);
     setPage(1);
+    navigate('/applications', { replace: true });
     if (event?.detail === 0) searchRef.current?.focus();
   };
   const hasActiveFilters = debouncedSearch !== '' || filters.status !== 'all';
@@ -187,6 +230,32 @@ export function ApplicationsPage() {
   if (meta && !(isLoading && applications.length === 0)) headerDescription = describeTotal(meta.total, hasActiveFilters);
   else if (error && !isLoading) headerDescription = null;
 
+  function onSearchChange(newSearch) {
+    // Update the filter immediately; the URL is updated with replaceState so
+    // typing doesn't add a browser history entry per keystroke.
+    setFilters((current) => ({ ...current, search: newSearch }));
+    const searchForURL = newSearch.trim().slice(0, 100);
+    const newPath = serializeFilters({ ...filters, search: searchForURL, page });
+    const currentPath = window.location.pathname + window.location.search;
+    if (newPath !== currentPath) {
+      navigate(newPath, { replace: true });
+    }
+  }
+
+  function onStatusChange(newStatus) {
+    setFilters((current) => ({ ...current, status: newStatus }));
+    setPage(1);
+    const newPath = serializeFilters({ ...filters, status: newStatus, sort: filters.sort, page });
+    navigate(newPath); // pushState
+  }
+
+  function onSortChange(newSort) {
+    setFilters((current) => ({ ...current, sort: newSort }));
+    setPage(1);
+    const newPath = serializeFilters({ ...filters, search: filters.search, sort: newSort, page });
+    navigate(newPath); // pushState
+  }
+
   return (
     <>
       <PageHeader
@@ -205,9 +274,9 @@ export function ApplicationsPage() {
         status={filters.status}
         sort={filters.sort}
         searchRef={searchRef}
-        onSearchChange={updateFilter('search')}
-        onStatusChange={updateFilter('status')}
-        onSortChange={updateFilter('sort')}
+        onSearchChange={onSearchChange}
+        onStatusChange={onStatusChange}
+        onSortChange={onSortChange}
       />
 
       <Card padded={false} className={isLoading && data ? styles.refreshing : undefined}>
