@@ -38,7 +38,7 @@ Where each part of the brief is covered:
 | Functional and easy to use | [§2](#2-features), [§8](#8-screenshots); loading, empty, error and retry states on every page |
 | Structured, clean, maintainable code | [§4 Architecture](#4-architecture): layered API, one folder per component, shared design tokens; ESLint clean |
 | Proper API handling and database integration | [§4 Request flow](#request-flow-example-patch-apiapplicationsid); every query is scoped to the signed-in user |
-| Testing and debugging | [§7 Testing](#7-testing): 131 automated tests run locally, every workflow checked in the browser, outage tests |
+| Testing and debugging | [§7 Testing](#7-testing): 143 automated tests run locally, every workflow checked in the browser, outage tests |
 | Known limitations | [§10](#10-known-limitations-and-next-steps) |
 | Use of the Code0 AI tool (3–5 tasks) | [§9](#9-ai-development-experience-code0) |
 | README: setup and how to run | [§5 Setup](#5-setup-and-installation), [§6 Running](#6-running-the-app) (including troubleshooting) |
@@ -62,7 +62,7 @@ ApplyTrack fixes these with a structured, validated record per application, foll
 | --- | --- |
 | **Sign up / log in** | Create an account (name, email, password) or log in. The session survives a page refresh and ends on logout, or automatically when the token expires. |
 | **Add an application** | Enter company and role (required) plus optional status, job type, location, salary range, applied date, follow-up date, job link and notes. |
-| **Browse and find** | Search company, role or location as you type; filter by status; sort by date or company; move through pages. |
+| **Browse and find** | Search company, role or location as you type; filter by status; sort by date or company; move through pages. The search, filter, sort and page are kept in the address (for example `/applications?status=interview&page=2`), so a refresh, a bookmark or a shared link opens the same view, and Back/Forward step through it. Invalid values in a link fall back to the defaults. |
 | **Update progress** | Change the status straight from the list, drag the card to another column on the **board**, or open the full edit form. Every status change is recorded with its date. |
 | **Application details** | Open any application to see everything about it, its notes, and a **timeline** of every status change ("Moved to Interview · 4 days after Applied"). |
 | **Delete** | Remove an application after a confirmation dialog. |
@@ -157,7 +157,7 @@ applytrack/
 │   │   ├── context/             # AuthProvider, ToastProvider
 │   │   ├── hooks/               # useAuth, useForm, useAsyncData, useDebouncedValue, …
 │   │   ├── router/              # navigate(), usePathname(), matchRoute() (/:id params), <Link>, <Redirect>
-│   │   ├── constants/ utils/    # Shared options, validation, formatting, chart ticks, board moves
+│   │   ├── constants/ utils/    # Shared options, validation, formatting, chart ticks, board moves, URL filters
 │   │   └── styles/              # tokens.css, base.css, utilities.css
 │   └── vite.config.js           # Dev server, /api proxy and build settings
 ├── scripts/dev.mjs              # `npm run dev`: starts the API and the React dev server together
@@ -288,12 +288,12 @@ npm start              # Express serves the API and the built React app on http:
 
 The automated tests use Node's built-in `node:test` and were run locally during development. The test files are not part of this repository.
 
-**Latest local run: 131 / 131 passing** (94 server + 37 client, with the API tests on MongoDB Atlas), ESLint clean, production build OK.
+**Latest local run: 143 / 143 passing** (94 server + 49 client; the API tests use a separate database ending in `_test`), ESLint clean, production build OK.
 
 - **Server (94 tests):** unit tests for the configuration checks (missing variables, a short secret, the Atlas password placeholder and encoding), the validators, password hashing, regex escaping, the rate limiter, error mapping and the API's answers while the database is down. API integration tests start the real Express app on a random port and call it over HTTP, against a separate database ending in `_test`.
   - Covered: register, login, logout (the token stops working, other devices stay signed in) and `/me`; expired, forged, garbage and wrong-algorithm tokens; profile update, password change (old tokens stop working) and account deletion; status history (recorded, capped, read-only); duplicate emails; every validation rule; the owner-only rule across two users; search (including regex characters), filters, sorting (applications without an applied date last) and pages; partial updates (including the salary-range check against stored data); delete; dashboard statistics, including the user's own date for overdue and the 12-week activity; malformed JSON; unknown routes; security headers.
-- **Client (37 tests):** form validation (matching the server rules), the HTTP client (timeouts, an unreachable server, error messages, a late 401 from an old session), date, number, salary and form-conversion helpers, route matching, chart axis ticks and board moves.
-- **In the browser:** every workflow (sign-up, add, edit, delete, search, filter, sort, board moves, dashboard numbers, settings, logout, account deletion) was run in Chrome and Edge at phone, tablet and desktop widths and checked against the database. Database and API outages were tested too: the app shows a clear message and recovers with **Try again**.
+- **Client (49 tests):** form validation (matching the server rules), the HTTP client (timeouts, an unreachable server, error messages, a late 401 from an old session), date, number, salary and form-conversion helpers, route matching, chart axis ticks, board moves, and reading and writing the list's URL filters (invalid values fall back to the defaults).
+- **In the browser:** every workflow (sign-up, add, edit, delete, search, filter, sort, board moves, dashboard numbers, settings, logout, account deletion) was run in Chrome and Edge at phone, tablet and desktop widths and checked against the database. Database and API outages were tested too: the app shows a clear message and recovers with **Try again**. The URL filters have 45 scripted browser checks of their own (shared links, refresh, Back/Forward, invalid links, typing, adding and deleting); see [§9](#9-ai-development-experience-code0).
 - **Accessibility:** axe-core reports no WCAG 2.2 A/AA violations on any page or dialog.
 
 ## 8. Screenshots
@@ -315,7 +315,61 @@ Tablet layout: [docs/screenshots/applications-tablet.png](docs/screenshots/appli
 
 ## 9. AI development experience (Code0)
 
-*In progress: this section will list the 3–5 tasks done with the [Code0 VS Code extension](https://marketplace.visualstudio.com/items?itemName=frigga.code0) on this codebase, what Code0 did, and what I checked myself.*
+**Tool:** the [CodeZero AI IDE](https://marketplace.visualstudio.com/items?itemName=frigga.code0) extension for VS Code (`frigga.code0` v2.3.2), connected to OpenRouter with free models. Code0 asks first: it writes a plan, waits for approval, builds on a new branch and commits each task with a `Co-authored-by: Code-Zero` line, so its work is marked in the Git history. It also adds a short note per approved plan in [`.code0/tasks/`](.code0/tasks).
+
+*Task 1 is below. More tasks will be added here as they are done.*
+
+### Task 1: keep the list's filters and page in the URL
+
+| | |
+| --- | --- |
+| **When** | 13–14 Dec 2026 |
+| **Model** | OpenRouter "Auto (free)"; Google Gemma 4 26B for the fix round |
+| **Asked for** | Keep the Applications list's search, status, sort and page in the address (`/applications?status=interview&page=2`), so a refresh or a shared link opens the same view. Invalid values fall back to the defaults, and defaults are left out of the URL. Typing a search must not add a history entry per key. Use only the app's own router, with no new library. Show the plan before editing. |
+| **Code0's commits** | `607a2da`: new [`client/src/utils/urlFilters.js`](client/src/utils/urlFilters.js) (reads and builds the query string), with 12 unit tests · `6103a85`: the Applications page reads and writes the URL · `fe5f620`: the fixes from the review below |
+
+**What happened**
+1. **Plan review.** Code0's first plan missed four things:
+   - it passed empty or relative paths to the router;
+   - it added history entries for automatic corrections instead of replacing the current one;
+   - it ignored the API's limits on page number and search length;
+   - it trimmed the search box while the user was typing in it.
+
+   I asked for a revised plan, which covered all four, and approved it.
+2. **Build.** Code0 built it in two tasks on the branch `code0/keep-filters-in-url`. The free model stopped twice in the middle of the second task without editing anything; running the task again worked.
+3. **Review.** Shared links, refresh, invalid values and search typing all worked. Four problems remained:
+   - **Next and Previous didn't change the URL,** so a refresh went back to page 1, and Back didn't step through pages.
+   - **Changing the sort, status or search from page 3 stayed on page 3.**
+   - **Adding an application, or deleting the last one on a page,** changed the page without updating the URL.
+   - **The page-number correction called the router during render.**
+4. **Fix round.** I sent Code0 the four problems, and it fixed them in five edits. One suggestion in the fix request (move the correction into a `useEffect`) broke ESLint (`react-hooks/set-state-in-effect`). Code0 ran the linter, saw the error and fixed it its own way: the effect now only corrects the URL, and the page's existing URL listener updates the list.
+5. **Commit.** When asked to commit, the free model failed with a provider error. I committed Code0's change myself, with Code0 as co-author.
+
+**How it was checked.** All checks ran on a separate copy of the app with a throwaway database:
+
+| Check | Before Code0 | Code0's first version | After the fixes |
+| --- | --- | --- | --- |
+| URL checks in the browser (scripted, headless Edge) | 17 / 38 | 36 / 41 | **45 / 45** |
+| Existing end-to-end checks of every workflow | 65 / 65 | 65 / 65 | **65 / 65**, no console errors |
+| Client unit tests | 37 | 49 | **49** |
+| Server tests | 94 | 94 | **94** |
+| ESLint · production build · new dependencies | clean · OK · none | clean · OK · none | **clean · OK · none** |
+
+The URL checks cover:
+- shared links and refresh;
+- invalid links such as `?status=banana&page=-3`;
+- values over the API's limits;
+- a page number past the end;
+- Next, Back and Forward;
+- typing a search;
+- the status and sort menus;
+- clearing filters;
+- adding and deleting;
+- the other pages staying unaffected.
+
+**Result:** accepted after the fix round.
+- **What the checks showed:** unit tests and ESLint passed on Code0's first version while pagination was still broken. Only the browser checks found it.
+- **Still open (cosmetic):** changing the status or sort copies the search box's raw text into the URL, so a trailing space shows as `%20`. The list itself is unaffected.
 
 ## 10. Known limitations and next steps
 
@@ -329,7 +383,7 @@ Tablet layout: [docs/screenshots/applications-tablet.png](docs/screenshots/appli
 - **Search** uses a case-insensitive regex, which is fine for one person's data. For large data sets a MongoDB text or Atlas Search index would scale better.
 - **Outages:** if MongoDB goes down, the API keeps running, answers at once with a clear 503, and reconnects by itself once the database is back (6–25 seconds in testing). A request that gets no answer gives up after 20 seconds. Pages keep the data they already show and offer **Try again**; they don't retry by themselves.
 - **Client tests** cover the logic helpers and the HTTP client. There are no automated React component tests; the UI was checked in the browser with scripted walk-throughs and by hand. Adding Vitest + Testing Library and Playwright would be the next step.
-- **Possible features:** filters kept in the URL (shareable, survive a refresh; the board's "+N more in the list" link could then open the list filtered to that column), CSV export, interview rounds, contacts per application, file attachments (CV per application), and a dark theme (the design tokens make it straightforward).
+- **Possible features:** the board's "+N more in the list" link could open the list already filtered to that column (the list now reads its filters from the URL), CSV export, interview rounds, contacts per application, file attachments (CV per application), and a dark theme (the design tokens make it straightforward).
 
 ## License
 
