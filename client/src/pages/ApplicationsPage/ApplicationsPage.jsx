@@ -99,10 +99,12 @@ export function ApplicationsPage() {
 
   // Page clamp correction: if the server reports fewer pages than we're on,
   // reset page (and correct the URL) using replace so Back doesn't return to the bad URL.
-  if (meta && !isLoading && meta.totalPages > 0 && meta.page > meta.totalPages && page === meta.page) {
-    setPage(meta.totalPages);
-    navigate(serializeFilters({ ...filters, search: debouncedSearch, page: meta.totalPages }), { replace: true });
-  }
+  useEffect(() => {
+    if (meta && !isLoading && meta.totalPages > 0 && meta.page > meta.totalPages && page === meta.page) {
+      const newPath = serializeFilters({ ...filters, search: debouncedSearch, page: meta.totalPages });
+      navigate(newPath, { replace: true });
+    }
+  }, [meta, isLoading, page, filters, debouncedSearch]);
 
   const [formModal, setFormModal] = useState(CLOSED_MODAL);
   const [deleteTarget, setDeleteTarget] = useState(null);
@@ -123,6 +125,8 @@ export function ApplicationsPage() {
   if (liveText !== null && liveText !== announcement) setAnnouncement(liveText);
 
   function changePage(nextPage) {
+    const newPath = serializeFilters({ ...filters, search: debouncedSearch, page: nextPage });
+    navigate(newPath); // pushState
     setPage(nextPage);
     window.scrollTo(0, 0);
     document.getElementById('main-content')?.focus({ preventScroll: true });
@@ -131,8 +135,13 @@ export function ApplicationsPage() {
   function handleSaved() {
     const wasCreate = !formModal.application;
     setFormModal(CLOSED_MODAL);
-    if (wasCreate && page !== 1) setPage(1);
-    else reload();
+    if (wasCreate && page !== 1) {
+      const newPath = serializeFilters({ ...filters, search: debouncedSearch, page: 1 });
+      navigate(newPath, { replace: true });
+      setPage(1);
+    } else {
+      reload();
+    }
   }
 
   async function handleStatusChange(application, status) {
@@ -156,8 +165,13 @@ export function ApplicationsPage() {
       await deleteApplication(deleteTarget.id);
       showToast(`Deleted ${deleteTarget.company}.`);
       setDeleteTarget(null);
-      if (applications.length === 1 && page > 1) setPage(page - 1);
-      else reload();
+      if (applications.length === 1 && page > 1) {
+        const newPath = serializeFilters({ ...filters, search: debouncedSearch, sort: filters.sort, page: page - 1 });
+        navigate(newPath, { replace: true });
+        setPage(page - 1);
+      } else {
+        reload();
+      }
     } catch (requestError) {
       setDeleteTarget(null);
       showToast(requestError.message, 'error');
@@ -235,7 +249,7 @@ export function ApplicationsPage() {
     // typing doesn't add a browser history entry per keystroke.
     setFilters((current) => ({ ...current, search: newSearch }));
     const searchForURL = newSearch.trim().slice(0, 100);
-    const newPath = serializeFilters({ ...filters, search: searchForURL, page });
+    const newPath = serializeFilters({ ...filters, search: searchForURL, page: 1 });
     const currentPath = window.location.pathname + window.location.search;
     if (newPath !== currentPath) {
       navigate(newPath, { replace: true });
@@ -244,16 +258,16 @@ export function ApplicationsPage() {
 
   function onStatusChange(newStatus) {
     setFilters((current) => ({ ...current, status: newStatus }));
-    setPage(1);
-    const newPath = serializeFilters({ ...filters, status: newStatus, sort: filters.sort, page });
+    const newPath = serializeFilters({ ...filters, status: newStatus, sort: filters.sort, page: 1 });
     navigate(newPath); // pushState
+    setPage(1);
   }
 
   function onSortChange(newSort) {
     setFilters((current) => ({ ...current, sort: newSort }));
-    setPage(1);
-    const newPath = serializeFilters({ ...filters, search: filters.search, sort: newSort, page });
+    const newPath = serializeFilters({ ...filters, search: filters.search, sort: newSort, page: 1 });
     navigate(newPath); // pushState
+    setPage(1);
   }
 
   return (
